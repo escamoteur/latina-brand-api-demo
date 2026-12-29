@@ -1,0 +1,17 @@
+{
+  "name": "latina-brand-api-demo",
+  "version": "1.0.0",
+  "description": "Standalone zero-dependency demo app, CLI sync examples, and test suite for the LatinaUGC Brand Agent API (/api/v1/*).",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/proxy-server.test.mjs tests/cli-sync.test.mjs",
+    "test:unit": "node --test tests/proxy-server.test.mjs tests/cli-sync.test.mjs",
+    "test:live": "RUN_LIVE_API_TESTS=1 node --test tests/brand-api.test.mjs",
+    "demo:purchases": "node examples/node/sync-purchases.mjs --dry-run",
+    "demo:order": "node examples/node/sync-purchases.mjs --kind orders --dry-run"
+  }
+}

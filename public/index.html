@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LatinaUGC Brand Agent API Demo</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand-lockup">
+          <div class="brand-mark" aria-hidden="true">LU</div>
+          <div>
+            <h1>LatinaUGC Brand Agent API</h1>
+            <p class="subtitle">Interactive explorer for <code>/api/v1/*</code> deliverables, orders, and OpenAPI specs</p>
+          </div>
+        </div>
+        <div class="rate-badge" id="rateBadge" title="Sliding window: 60 requests per minute per API key">
+          <span class="status-dot" id="rateDot"></span>
+          <span class="mono" id="rateText">Rate: -- / 60</span>
+          <span class="rate-reset mono" id="rateReset"></span>
+        </div>
+      </header>
+
+      <section class="card connection-bar" aria-label="API connection settings">
+        <div class="conn-grid">
+          <div class="field-group field-url">
+            <label for="baseUrlInput">Base URL</label>
+            <div class="input-with-presets">
+              <input
+                id="baseUrlInput"
+                type="url"
+                placeholder="https://latinaugc.com"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <button type="button" class="btn btn-ghost btn-sm" id="presetProdBtn">Reset default</button>
+            </div>
+          </div>
+
+          <div class="field-group field-key">
+            <label for="sessionKeyInput">
+              Session API Key override
+              <span class="env-pill" id="envKeyStatus">Checking .env...</span>
+            </label>
+            <div class="input-with-presets">
+              <input
+                id="sessionKeyInput"
+                type="password"
+                placeholder="Optional in-memory lugc_live_... (never saved)"
+                autocomplete="new-password"
+                spellcheck="false"
+              />
+              <button type="button" class="btn btn-ghost btn-sm" id="clearKeyBtn">Clear</button>
+              <button type="button" class="btn btn-primary btn-sm" id="pingBtn">Ping / Check Auth</button>
+            </div>
+            <p class="hint">In-memory only: never persisted to localStorage, sessionStorage, or URLs.</p>
+          </div>
+        </div>
+        <div class="status-banner hidden" id="connectionBanner" role="status" aria-live="polite"></div>
+      </section>
+
+      <nav class="tabs" role="tablist" aria-label="API Explorer views">
+        <button type="button" class="tab active" role="tab" aria-selected="true" data-tab="purchases">
+          Purchases Explorer
+          <span class="tab-code">GET /api/v1/purchases</span>
+        </button>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-tab="orders">
+          Order &amp; Wholesale Lookup
+          <span class="tab-code">GET /api/v1/orders/:id/videos</span>
+        </button>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-tab="docs">
+          API Docs &amp; Agent Spec
+          <span class="tab-code">GET /api/v1/openapi</span>
+        </button>
+      </nav>
+
+      <main>
+        <!-- TAB 1: PURCHASES EXPLORER -->
+        <section id="panel-purchases" class="tab-panel active" role="tabpanel">
+          <div class="card toolbar">
+            <div class="toolbar-row">
+              <div class="filter-pills" role="group" aria-label="Deliverable kind filter">
+                <button type="button" class="pill active" data-kind="all">All</button>
+                <button type="button" class="pill" data-kind="reaction_hooks">Reaction Hooks</button>
+                <button type="button" class="pill" data-kind="orders">Orders / Wholesale</button>
+              </div>
+
+              <div class="toolbar-actions">
+                <label class="inline-label" for="limitSelect">
+                  Limit
+                  <select id="limitSelect">
+                    <option value="10">10</option>
+                    <option value="25">25</option>
+                    <option value="50" selected>50</option>
+                    <option value="100">100</option>
+                  </select>
+                </label>
+                <button type="button" class="btn btn-primary" id="fetchPurchasesBtn">Fetch</button>
+                <button type="button" class="btn btn-secondary" id="nextPageBtn" disabled>Next Page (cursor)</button>
+                <button type="button" class="btn btn-ghost" id="loadAllBtn">Load All Pages</button>
+              </div>
+            </div>
+
+            <div class="toolbar-row secondary-row">
+              <input
+                id="searchPurchasesInput"
+                type="search"
+                class="search-input"
+                placeholder="Filter loaded items by filename, creator, emotion, product, or orderId..."
+                autocomplete="off"
+              />
+              <div class="stats-inline mono" id="purchasesStats">0 items loaded</div>
+            </div>
+          </div>
+
+          <div class="status-banner hidden" id="purchasesError" role="alert"></div>
+
+          <div id="purchasesList" class="items-grid">
+            <div class="empty-state card">
+              <h2>Ready to explore purchases</h2>
+              <p>Click <strong>Fetch</strong> to list purchased Reaction Hooks and approved order deliverables from <code>GET /api/v1/purchases</code>.</p>
+            </div>
+          </div>
+
+          <details class="card raw-inspector">
+            <summary>Raw JSON Response <span class="mono summary-meta" id="purchasesRawMeta">no response yet</span></summary>
+            <div class="raw-actions">
+              <button type="button" class="btn btn-ghost btn-sm" id="copyPurchasesRawBtn">Copy JSON</button>
+            </div>
+            <pre class="code-block" id="purchasesRawJson">{}</pre>
+          </details>
+        </section>
+
+        <!-- TAB 2: ORDER & WHOLESALE LOOKUP -->
+        <section id="panel-orders" class="tab-panel" role="tabpanel" hidden>
+          <div class="card toolbar">
+            <div class="order-input-row">
+              <div class="field-group flex-1">
+                <label for="orderIdInput">Order UUID</label>
+                <input
+                  id="orderIdInput"
+                  type="text"
+                  class="mono"
+                  placeholder="00000000-0000-4000-8000-000000000000"
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+              </div>
+              <button type="button" class="btn btn-primary align-end" id="fetchOrderBtn">Inspect Order</button>
+            </div>
+
+            <div class="chips-area" id="orderChipsArea">
+              <span class="chips-label">Quick pick:</span>
+              <div class="chips-list" id="orderChipsList">
+                <span class="muted small">Fetch purchases or set LATINAUGC_TEST_ORDER_ID to populate order UUIDs.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="status-banner hidden" id="orderError" role="alert"></div>
+
+          <div id="orderSummaryCard" class="card order-summary hidden"></div>
+
+          <div class="card curl-box hidden" id="orderCurlBox">
+            <div class="curl-header">
+              <span class="label">Copyable cURL command</span>
+              <button type="button" class="btn btn-ghost btn-sm" id="copyOrderCurlBtn">Copy cURL</button>
+            </div>
+            <pre class="code-block mono" id="orderCurlCode"></pre>
+          </div>
+
+          <div id="orderVideosList" class="items-grid">
+            <div class="empty-state card">
+              <h2>Inspect a specific order</h2>
+              <p>Enter an order UUID or pick one discovered in Purchases to load approved clips from <code>GET /api/v1/orders/:orderId/videos</code>.</p>
+            </div>
+          </div>
+
+          <details class="card raw-inspector">
+            <summary>Raw JSON Response <span class="mono summary-meta" id="orderRawMeta">no response yet</span></summary>
+            <div class="raw-actions">
+              <button type="button" class="btn btn-ghost btn-sm" id="copyOrderRawBtn">Copy JSON</button>
+            </div>
+            <pre class="code-block" id="orderRawJson">{}</pre>
+          </details>
+        </section>
+
+        <!-- TAB 3: API DOCS & AGENT SPEC -->
+        <section id="panel-docs" class="tab-panel" role="tabpanel" hidden>
+          <div class="card toolbar">
+            <div class="toolbar-row">
+              <div class="filter-pills" role="group" aria-label="Specification format">
+                <button type="button" class="pill active" data-spec="markdown">Markdown Agent Guide</button>
+                <button type="button" class="pill" data-spec="json">OpenAPI 3.1 JSON</button>
+              </div>
+              <div class="toolbar-actions">
+                <button type="button" class="btn btn-primary" id="fetchSpecBtn">Reload Live Spec</button>
+                <button type="button" class="btn btn-secondary" id="copySpecBtn">Copy</button>
+                <button type="button" class="btn btn-ghost" id="downloadSpecBtn">Download</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="status-banner hidden" id="docsError" role="alert"></div>
+
+          <div class="card spec-viewer">
+            <pre class="code-block spec-content" id="specContent">Click "Reload Live Spec" or open this tab to fetch the live specification from /api/v1/openapi.</pre>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Video Preview Modal -->
+    <dialog id="videoModal" class="modal">
+      <div class="modal-inner">
+        <div class="modal-header">
+          <div>
+            <h3 id="modalTitle" class="mono">clip.mp4</h3>
+            <p id="modalSubtitle" class="small muted"></p>
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm" id="closeModalBtn" aria-label="Close preview">Close</button>
+        </div>
+        <div class="modal-video-wrap">
+          <video id="modalVideo" controls playsinline preload="metadata"></video>
+        </div>
+        <div class="modal-footer">
+          <span class="small muted">Signed R2 download URL expires 3600s (1 hour) after generation.</span>
+          <a id="modalDownloadLink" class="btn btn-primary btn-sm" href="#" download rel="noopener noreferrer">Download MP4</a>
+        </div>
+      </div>
+    </dialog>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
