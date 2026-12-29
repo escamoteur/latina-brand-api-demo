@@ -45,7 +45,7 @@ Every deliverable owned by your brand is available through one unified read API 
 ## How It Works
 
 ```text
-1. Purchase hooks or approve an order on https://latinaugc.com
+1. Purchase videos or approve an order on https://latinaugc.com
         |
         v
 2. Create a scoped Bearer API key (lugc_live_...) in /brand/account
